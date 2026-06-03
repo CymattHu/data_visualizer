@@ -1,0 +1,9 @@
+# 本地环境变量
+.env
+
+# 转换前的原始采集数据（体积大，不属于可视化仓库）
+data/input/
+
+# 用户自己的数据集（默认示例 data/output/lerobot 仍会被提交作为 demo）
+data/output/*
+!data/output/lerobot/

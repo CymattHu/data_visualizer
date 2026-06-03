@@ -1,0 +1,37 @@
+# LeRobot 数据集可视化（两个容器）：
+#   fileserver  —— nginx，把指定的 LeRobot 数据集目录按 HF Hub URL 结构暴露在 :8082
+#   visualizer  —— lerobot/visualize_dataset (Next.js)，监听 ${VIZ_PORT}（默认 7860）
+#
+# 使用 host 网络：浏览器(客户端)与可视化器(服务端)都用同一个 http://localhost:8082
+# 访问数据集，避免 server-side / client-side 主机名不一致的问题。
+# 注意：host 网络仅在 Linux 上按预期工作。
+#
+# 用户通过环境变量指定要可视化的数据集目录：
+#   DATASET_DIR=/path/to/lerobot_dataset docker compose up --build -d
+# 或拷贝 .env.example 为 .env 后修改，再 docker compose up。
+# 推荐直接用 ./run.sh，它会做路径校验并打印访问地址。
+services:
+  fileserver:
+    image: nginx:1.27-alpine
+    network_mode: host
+    restart: unless-stopped
+    volumes:
+      # 待可视化的 LeRobot v2.1 数据集（包含 meta/ data/ videos/），只读挂载。
+      - ${DATASET_DIR:-./data/output/lerobot}:/dataset:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+
+  visualizer:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # DATASET_URL 会在构建期内联进客户端 bundle，因此 fileserver 端口
+        # （默认 8082）若要修改，需同时改这里并重新 build。
+        DATASET_URL: http://localhost:8082
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      - PORT=${VIZ_PORT:-7860}
+      - DATASET_URL=http://localhost:8082
+    depends_on:
+      - fileserver
